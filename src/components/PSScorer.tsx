@@ -31,6 +31,8 @@ interface ScorerResult {
 
 type InputMode = 'text' | 'pdf'
 
+const MAX_PDF_BYTES = 4 * 1024 * 1024
+
 // ─── Score helpers ────────────────────────────────────────────────────────────
 
 const WEIGHTS = { hook: 0.15, acgme: 0.60, redflags: 0.10, closing: 0.10, writing: 0.05 }
@@ -116,14 +118,12 @@ function BarMini({ score, color }: { score: number; color: string }) {
 }
 
 function MetricCard({
-  id,
   label,
   weight,
   metric,
   active,
   onToggle,
 }: {
-  id: string
   label: string
   weight: string
   metric: MetricResult
@@ -333,6 +333,18 @@ export default function PSScorer() {
   function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    setError('')
+    setPdfData('')
+
+    if (file.size > MAX_PDF_BYTES) {
+      setPdfName('')
+      if (fileRef.current) {
+        fileRef.current.value = ''
+      }
+      setError('Please upload a PDF smaller than 4 MB, or paste the text instead.')
+      return
+    }
+
     setPdfName(file.name)
     const reader = new FileReader()
     reader.onload = (ev) => {
@@ -664,7 +676,6 @@ export default function PSScorer() {
               {metrics.map(({ id, label, weight }) => (
                 <MetricCard
                   key={id}
-                  id={id}
                   label={label}
                   weight={weight}
                   metric={result.metrics[id as keyof typeof result.metrics]}
